@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kesu Fit">
+<title>Kesu's Fitness Plan</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f0f5;overflow:hidden}
+:root{--bg:#fff;--bg2:#f6f6f8;--bg3:#ebebef;--text:#1a1a2e;--text2:#6b6b7b;--text3:#9999aa;--border:#e0e0e8;--green:#16a085;--accent:#1a1a2e;--radius:12px;--radius-sm:8px}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;--text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;--border:#38383a;--green:#1db88a}}
+
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);max-width:430px;margin:0 auto;position:relative;box-shadow:0 0 40px rgba(0,0,0,0.15)}
+
+/* Header */
+.header{background:#1a1a2e;padding:env(safe-area-inset-top,12px) 20px 14px;color:#fff;flex-shrink:0}
+.header-row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.header-title{font-size:22px;font-weight:600;color:#fff;letter-spacing:-0.3px}
+.header-date{font-size:12px;color:rgba(255,255,255,0.5);margin-top:1px}
+.header-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.hstat{background:rgba(255,255,255,0.08);border-radius:var(--radius-sm);padding:9px 8px;text-align:center}
+.hstat-val{font-size:17px;font-weight:600;color:#6ee7d4}
+.hstat-label{font-size:10px;color:rgba(255,255,255,0.45);margin-top:2px;letter-spacing:0.02em}
+
+/* Scroll area */
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
+
+/* Bottom tabs */
+.tabs{display:flex;background:var(--bg);border-top:0.5px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0);flex-shrink:0}
+.tab{flex:1;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;color:var(--text3);transition:color 0.15s;gap:2px}
+.tab.active{color:#1a1a2e}
+@media(prefers-color-scheme:dark){.tab.active{color:#6ee7d4}}
+.tab-icon{font-size:22px;line-height:1}
+.tab-label{font-size:10px;font-weight:500;letter-spacing:0.02em}
+.screen{display:none}.screen.active{display:block}
+
+/* Day nav pills */
+.day-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.day-nav::-webkit-scrollbar{display:none}
+.day-btn{min-width:46px;padding:7px 6px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--bg);cursor:pointer;text-align:center;flex-shrink:0;transition:all 0.15s}
+.day-btn.active{background:#1a1a2e;border-color:#1a1a2e}
+.day-abbr{font-size:11px;font-weight:600;display:block;color:var(--text2)}
+.day-emoji{font-size:13px;display:block;margin-top:2px}
+.day-btn.active .day-abbr{color:#fff}
+
+/* Section label */
+.sec-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin:16px 0 8px}
+
+/* Checklist items */
+.ci{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:6px;cursor:pointer;background:var(--bg);transition:background 0.1s;-webkit-user-select:none;user-select:none}
+.ci.done{background:var(--bg2)}
+.ci.done .ci-title{text-decoration:line-through;color:var(--text3)}
+.ci-check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.ci-check.ticked{background:var(--green);border-color:var(--green)}
+.ci-check svg{width:12px;height:12px;stroke:#fff;stroke-width:2.5;fill:none;display:none}
+.ci-check.ticked svg{display:block}
+.ci-body{flex:1;min-width:0}
+.ci-title{font-size:13px;font-weight:500;color:var(--text);line-height:1.35}
+.ci-desc{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.45}
+.ci-badge{display:inline-block;font-size:10px;background:var(--bg3);color:var(--text2);padding:2px 8px;border-radius:999px;margin-top:5px;font-weight:500}
+
+/* Progress ring */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;padding:14px 0 10px}
+.ring-rel{position:relative;width:96px;height:96px}
+.ring-svg{transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--bg3);stroke-width:8}
+.ring-fill{fill:none;stroke:var(--green);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 0.4s ease}
+.ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-pct{font-size:20px;font-weight:600;color:var(--text)}
+.ring-sub{font-size:10px;color:var(--text2);margin-top:1px}
+
+/* Reset btn */
+.reset-btn{width:100%;padding:12px;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--bg2);cursor:pointer;font-size:13px;color:var(--text2);margin-top:10px;font-family:inherit}
+
+/* Weight screen */
+.weight-hero{text-align:center;padding:18px 0 16px}
+.wt-big{font-size:46px;font-weight:700;color:var(--text);letter-spacing:-2px;line-height:1}
+.wt-unit{font-size:20px;color:var(--text2);font-weight:400}
+.wt-goal{font-size:13px;color:var(--text2);margin-top:6px}
+.wt-remaining{color:var(--green);font-weight:600}
+.log-area{border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;background:var(--bg)}
+.lw-row{display:flex;gap:8px}
+.lw-input{flex:1;padding:10px 14px;border:0.5px solid var(--border);border-radius:var(--radius-sm);font-size:16px;background:var(--bg2);color:var(--text);font-family:inherit;-webkit-appearance:none}
+.lw-btn{padding:10px 18px;background:#1a1a2e;color:#fff;border:none;border-radius:var(--radius-sm);cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;white-space:nowrap}
+.lw-feedback{font-size:12px;color:var(--green);margin-top:8px;min-height:16px;font-weight:500}
+
+/* Phase cards */
+.phase-card{border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;background:var(--bg)}
+.phase-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;margin-bottom:8px}
+.p1{background:#dbeafe;color:#1e40af}.p2{background:#dcfce7;color:#166534}.p3{background:#fef9c3;color:#854d0e}.p4{background:#fee2e2;color:#991b1b}.p5{background:#ede9fe;color:#5b21b6}
+.phase-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px}
+.phase-range{font-size:12px;color:var(--text2);margin-bottom:8px}
+.phase-focus{font-size:12px;color:var(--text2);line-height:1.55}
+
+/* Meals */
+.meal-card{border:0.5px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:8px;background:var(--bg)}
+.meal-time{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em}
+.meal-name{font-size:14px;font-weight:600;color:var(--text);margin:3px 0 4px}
+.meal-desc{font-size:12px;color:var(--text2);line-height:1.5}
+.meal-macros{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mpill{font-size:10px;padding:3px 9px;border-radius:999px;background:var(--bg3);color:var(--text2);font-weight:500}
+
+/* Gym */
+.gym-card{border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;background:var(--bg)}
+.gym-muscles{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em}
+.gym-name{font-size:15px;font-weight:600;color:var(--text);margin:3px 0 10px}
+.ex-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:0.5px solid var(--border)}
+.ex-num{font-size:10px;color:var(--text3);width:16px;flex-shrink:0;font-weight:600}
+.ex-name{font-size:13px;color:var(--text);flex:1;line-height:1.3}
+.ex-sets{font-size:12px;color:var(--text2);white-space:nowrap}
+
+/* Weight history */
+.wt-history{margin-top:8px}
+.wt-hist-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:13px}
+.wt-hist-date{color:var(--text2)}
+.wt-hist-val{font-weight:600;color:var(--text)}
+.wt-hist-diff{font-size:11px;font-weight:600}
+.diff-down{color:var(--green)}.diff-up{color:#e74c3c}.diff-same{color:var(--text3)}
+
+/* Utility */
+.mt4{margin-top:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-row">
+      <div>
+        <div class="header-title">Kesu's Plan 💪</div>
+        <div class="header-date" id="hdate"></div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><div class="hstat-val" id="h-week">W1</div><div class="hstat-label">current week</div></div>
+      <div class="hstat"><div class="hstat-val" id="h-weight">87.4<small style="font-size:11px">kg</small></div><div class="hstat-label">last logged</div></div>
+      <div class="hstat"><div class="hstat-val" id="h-progress">0%</div><div class="hstat-label">to goal</div></div>
+    </div>
+  </div>
+
+  <div class="scroll-area" id="scroll-area">
+    <!-- TODAY -->
+    <div class="screen active" id="screen-today">
+      <div class="day-nav" id="day-nav"></div>
+      <div class="ring-wrap">
+        <div class="ring-rel">
+          <svg class="ring-svg" width="96" height="96" viewBox="0 0 96 96">
+            <circle class="ring-track" cx="48" cy="48" r="40"/>
+            <circle class="ring-fill" id="ring-fill" cx="48" cy="48" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+          </svg>
+          <div class="ring-inner">
+            <div class="ring-pct" id="ring-pct">0%</div>
+            <div class="ring-sub" id="ring-sub">0 / 0</div>
+          </div>
+        </div>
+      </div>
+      <div id="checklist-area"></div>
+      <button class="reset-btn" onclick="resetDay()">↺ Reset today's checklist</button>
+    </div>
+
+    <!-- WEIGHT -->
+    <div class="screen" id="screen-weight">
+      <div class="weight-hero">
+        <div><span class="wt-big" id="wt-current">87.35</span><span class="wt-unit"> kg</span></div>
+        <div class="wt-goal">Goal: 65 kg · <span class="wt-remaining" id="wt-rem">22.35 kg to go</span></div>
+      </div>
+      <div class="log-area">
+        <div class="lw-row">
+          <input class="lw-input" type="number" id="wt-input" step="0.1" min="55" max="100" placeholder="Today's weight kg"/>
+          <button class="lw-btn" onclick="logWeight()">Log</button>
+        </div>
+        <div class="lw-feedback" id="wt-fb"></div>
+      </div>
+      <div class="sec-label">Weight history</div>
+      <div class="wt-history" id="wt-history"></div>
+      <div class="sec-label mt4">30-week roadmap</div>
+      <div id="phase-list"></div>
+    </div>
+
+    <!-- MEALS -->
+    <div class="screen" id="screen-meals">
+      <div class="day-nav" id="meal-day-nav"></div>
+      <div id="meal-list"></div>
+    </div>
+
+    <!-- GYM -->
+    <div class="screen" id="screen-gym">
+      <div id="gym-list"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('today',0)">
+      <div class="tab-icon">✅</div><div class="tab-label">Today</div>
+    </div>
+    <div class="tab" onclick="showTab('weight',1)">
+      <div class="tab-icon">📊</div><div class="tab-label">Weight</div>
+    </div>
+    <div class="tab" onclick="showTab('meals',2)">
+      <div class="tab-icon">🥗</div><div class="tab-label">Meals</div>
+    </div>
+    <div class="tab" onclick="showTab('gym',3)">
+      <div class="tab-icon">🏋️</div><div class="tab-label">Gym</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAY_EMOJIS=['💪','🏋️','🦵','💪','🏋️','🦵','🛌'];
+const DAY_TYPES=['Push A','Pull A','Legs A','Push B','Pull B','Legs B','Rest'];
+
+const CHECKLIST={
+  0:{morning:[
+    {t:'5:30 AM — wake up, no snooze',d:'Drink 1 large glass of water immediately.',b:'Wake up'},
+    {t:'5:45 AM — pre-workout meal',d:'40g oats cooked in water + 1 banana.',b:'Pre-workout'},
+    {t:'6:15 AM — gym: Push A',d:'Chest, shoulders, triceps. 5 min warm-up → 6 exercises → 10 min cardio finisher.',b:'Push A · 70 min'},
+    {t:'7:35 AM — post-workout breakfast',d:'50g oats + 5 egg whites scrambled + 1 banana. Within 45 min of finishing gym.',b:'Post-workout'},
+  ],work:[
+    {t:'8:30 AM — water bottle on desk',d:'Finish 1L by 12:30 PM. Refill, finish 2nd litre by end of work.',b:'Water'},
+    {t:'12:45 PM — lunch: grilled chicken rice bowl',d:'150g chicken + 150g cooked rice + stir-fried veg (1 tsp oil). Eat slowly, 15 min min.',b:'Meal 2'},
+    {t:'4:00 PM — office snack',d:'1 banana + 30g roasted peanuts. Non-negotiable.',b:'Snack'},
+  ],evening:[
+    {t:'8:30 PM — dinner: fish curry + small rice',d:'200g fish + 100g cooked rice (measured). Cucumber salad on side.',b:'Meal 3'},
+    {t:'No chips, biscuits or Indian sweets',d:'Late snack if hungry: 1 boiled egg OR 20g peanuts only.',b:'Rule'},
+    {t:'10:00 PM — phone down / night mode',d:'No screens 30 min before sleep.',b:'Wind down'},
+    {t:'10:30 PM — sleep',d:'7 hours minimum. Set alarm for 5:30 AM.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres of water total today',d:'1L at gym, 2L at work/home. Urine should be light yellow.',b:'Water · 3L'},
+    {t:'Oil measured to 1 tsp per meal',d:'Use a measuring spoon — do not eyeball.',b:'Oil discipline'},
+    {t:'Rice portion: 100–150g cooked only',d:'Weigh or use a small cup. Do not top up.',b:'Portion control'},
+  ]},
+  1:{morning:[
+    {t:'5:30 AM — wake up, drink water',d:'1 large glass immediately. No snooze.',b:'Wake up'},
+    {t:'5:45 AM — pre-workout meal',d:'40g oats + 1 banana.',b:'Pre-workout'},
+    {t:'6:15 AM — gym: Pull A',d:'Back, biceps. Lat pulldown, cable row, face pulls, bicep curl. 10 min cardio.',b:'Pull A · 70 min'},
+    {t:'7:35 AM — post-workout breakfast (veg)',d:'50g oats + 5 egg whites masala style (onion, tomato, chilli, cumin, 1 tsp oil).',b:'Post-workout · Veg'},
+  ],work:[
+    {t:'Water bottle on desk — finish 2L at work',d:'1L by lunch, 1L by end of work.',b:'Water'},
+    {t:'12:45 PM — lunch: dhal rice + raita (veg)',d:'150g thin dhal + 120g rice + cucumber curd raita + murunga keerai side.',b:'Meal 2 · Veg'},
+    {t:'4:00 PM — office snack: banana + 30g peanuts',d:'Same every day.',b:'Snack'},
+  ],evening:[
+    {t:'8:30 PM — dinner: paneer stir fry + rice (veg)',d:'150g paneer dry pan-fried (1 tsp oil) + capsicum, onion, tomato + 100g rice.',b:'Meal 3 · Veg'},
+    {t:'No chips, biscuits or Indian sweets',d:'Late snack if hungry: small cup plain curd only.',b:'Rule'},
+    {t:'10:00 PM — phone down',d:'Night mode or phone off. 30 min screen-free.',b:'Wind down'},
+    {t:'10:30 PM — sleep',d:'Alarm set for 5:30 AM. Wednesday is Legs — sleep well.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres water total',d:'Gym 1L + work 2L.',b:'Water · 3L'},
+    {t:'1 tsp oil per meal — measured',d:'Measuring spoon only.',b:'Oil'},
+    {t:'Rice: 100–120g cooked, measured',d:'',b:'Portion'},
+  ]},
+  2:{morning:[
+    {t:'5:30 AM — wake up, drink water',d:'Glass of water immediately. Legs day — no snooze.',b:'Wake up'},
+    {t:'5:45 AM — pre-workout meal',d:'40g oats + 1 banana. Leg sessions burn most energy — fuel well.',b:'Pre-workout'},
+    {t:'6:15 AM — gym: Legs A',d:'Leg press, walking lunge, leg curl, goblet squat, calf raises, leg raises. 15 min bike finisher.',b:'Legs A · 75 min'},
+    {t:'7:35 AM — post-workout breakfast',d:'4 whole eggs scrambled + 40g oats + 1 banana. Maximum recovery fuel.',b:'Post-workout'},
+  ],work:[
+    {t:'2L water during work hours',d:'Extra important on leg day — dehydration worsens soreness.',b:'Water'},
+    {t:'12:45 PM — lunch: chicken & veg stir fry + rice',d:'150g chicken + beans, carrot, capsicum (1 tsp oil) + 120g rice.',b:'Meal 2'},
+    {t:'4:00 PM — office snack: banana + 30g peanuts',d:'',b:'Snack'},
+  ],evening:[
+    {t:'8:30 PM — dinner: grilled sardines + rice + salad',d:'200g sardines grilled + 100g rice + tomato, onion, lime salad.',b:'Meal 3'},
+    {t:'No junk food tonight',d:'If hungry: 15g peanuts only. Muscles repairing overnight.',b:'Rule'},
+    {t:'10:00 PM — phone down',d:'Recovery sleep is critical after legs day.',b:'Wind down'},
+    {t:'10:30 PM — sleep',d:'Thursday is Push B. Set 5:30 AM alarm.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres water total',d:'Critical on leg day.',b:'Water · 3L'},
+    {t:'Oil: 1 tsp per meal measured',d:'',b:'Oil'},
+    {t:'Rice: 100–120g cooked measured',d:'',b:'Portion'},
+  ]},
+  3:{morning:[
+    {t:'5:30 AM — wake up, drink water',d:'4 days in. Don\'t drop now. Water, no snooze.',b:'Wake up'},
+    {t:'5:45 AM — pre-workout meal',d:'40g oats + 1 banana.',b:'Pre-workout'},
+    {t:'6:15 AM — gym: Push B',d:'Cable fly, push-ups, Arnold press, front raises, overhead tricep ext, plank shoulder taps. 10 min cardio.',b:'Push B · 70 min'},
+    {t:'7:35 AM — post-workout breakfast',d:'50g oats + 5 egg whites + 1 banana. Consistency over variety.',b:'Post-workout'},
+  ],work:[
+    {t:'2L water at work',d:'',b:'Water'},
+    {t:'12:45 PM — lunch: chicken + dhal soup + rice',d:'130g chicken boiled/grilled + 1 cup thin dhal + 120g rice.',b:'Meal 2'},
+    {t:'4:00 PM — office snack: banana + 30g peanuts',d:'',b:'Snack'},
+  ],evening:[
+    {t:'8:30 PM — dinner: fish & veg curry + rice',d:'200g seer fish light curry + drumstick or ladies fingers + 100g rice.',b:'Meal 3'},
+    {t:'No junk food tonight',d:'Late snack: 1 boiled egg white or 20g peanuts max.',b:'Rule'},
+    {t:'10:00 PM — phone down',d:'Tomorrow is Pull B.',b:'Wind down'},
+    {t:'10:30 PM — sleep',d:'Set 5:30 AM alarm. 4 days in — habit almost built.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres water total',d:'',b:'Water · 3L'},
+    {t:'1 tsp oil per meal — measured',d:'',b:'Oil'},
+    {t:'Rice: 100–120g cooked measured',d:'',b:'Portion'},
+  ]},
+  4:{morning:[
+    {t:'5:30 AM — wake up, drink water',d:'Friday — 5 days straight. Keep the streak.',b:'Wake up'},
+    {t:'5:45 AM — pre-workout meal',d:'40g oats + 1 banana. Pull B — back and biceps.',b:'Pre-workout'},
+    {t:'6:15 AM — gym: Pull B',d:'Close grip pulldown, chest-supported row, straight-arm pulldown, rear delt fly, hammer curl, dead hang. 10 min cardio.',b:'Pull B · 70 min'},
+    {t:'7:35 AM — post-workout breakfast (veg)',d:'4 whole eggs omelette (onion, tomato, curry leaf, 1 tsp oil) + 40g oats.',b:'Post-workout · Veg'},
+  ],work:[
+    {t:'2L water at work',d:'',b:'Water'},
+    {t:'12:45 PM — lunch: sambar rice + curd (veg)',d:'150g toor dhal sambar + 120g rice + 100ml low-fat curd.',b:'Meal 2 · Veg'},
+    {t:'4:00 PM — office snack: banana + 30g peanuts',d:'',b:'Snack'},
+  ],evening:[
+    {t:'8:30 PM — dinner: paneer + dhal + small rice (veg)',d:'120g paneer dry pan-fried (1 tsp oil) + 1 cup dhal + 80g rice + cucumber salad.',b:'Meal 3 · Veg'},
+    {t:'No junk food',d:'Late snack: 1 banana or 1 cup curd only.',b:'Rule'},
+    {t:'10:00 PM — phone down',d:'Staying up late disrupts hunger hormones.',b:'Wind down'},
+    {t:'10:30 PM — sleep',d:'Same bedtime even on Friday.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres water total',d:'',b:'Water · 3L'},
+    {t:'1 tsp oil per meal',d:'',b:'Oil'},
+    {t:'Rice: 80–120g cooked',d:'',b:'Portion'},
+  ]},
+  5:{morning:[
+    {t:'6:00 AM — wake up (slightly later)',d:'30 min extra. Drink water immediately.',b:'Wake up'},
+    {t:'6:15 AM — pre-workout meal',d:'Legs B — biggest session of the week. Fuel it properly.',b:'Pre-workout'},
+    {t:'6:45 AM — gym: Legs B + 15 min cardio',d:'Glutes, quads, core. Longest session of week. 15 min bike finisher — main fat-burn day.',b:'Legs B · 80 min'},
+    {t:'8:10 AM — post-workout meal (largest of week)',d:'You just did your hardest session. See gym nutrition for full details.',b:'Post-workout'},
+  ],work:[
+    {t:'Water routine same as weekdays',d:'Don\'t skip lunch — muscles need fuel all day after legs.',b:'Water'},
+    {t:'1:00 PM — lunch: grilled chicken + veg rice',d:'',b:'Meal 2'},
+    {t:'4:00 PM — snack: banana + 30g peanuts',d:'',b:'Snack'},
+  ],evening:[
+    {t:'8:00 PM — dinner: chicken curry + rice',d:'If eating out: choose grilled/tandoori or fish. One takeaway meal is fine — not the whole day.',b:'Meal 3'},
+    {t:'No junk beyond the plan',d:'',b:'Rule'},
+    {t:'11:00 PM — sleep (latest allowed)',d:'Saturday allows a slightly later bedtime — no later than 11 PM.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres water total',d:'',b:'Water · 3L'},
+    {t:'1 tsp oil per meal',d:'',b:'Oil'},
+    {t:'Rice: 100–150g cooked',d:'',b:'Portion'},
+  ]},
+  6:{morning:[
+    {t:'7:00 AM — wake up (rest day)',d:'No alarm needed. Let body wake naturally. Water immediately.',b:'Wake up'},
+    {t:'8:00 AM — breakfast (same meal plan)',d:'Same calories and protein even on rest day. Muscle still repairing.',b:'Meal 1'},
+    {t:'Morning — weekly weigh-in',d:'After toilet, before eating — step on scale. Write it down. Only weigh on Sundays.',b:'Check-in'},
+  ],work:[
+    {t:'Meal prep for the week (optional)',d:'Boil 8–10 eggs, cook rice batch, marinate chicken. 30 min removes weekday excuses.',b:'Prep'},
+    {t:'1:00 PM — lunch: follow Sunday meal plan',d:'Eat at the table. No screens.',b:'Meal 2'},
+  ],evening:[
+    {t:'Afternoon — short relaxed walk (optional)',d:'20–30 min gentle walk. Not for fat burning — blood flow and mental reset. No gym.',b:'Light activity'},
+    {t:'8:00 PM — dinner: follow Sunday meal plan',d:'1 tsp oil. Rice at 100g cooked.',b:'Meal 3'},
+    {t:'10:30 PM — sleep — back to normal',d:'Monday is Push A. Sleep now so you wake at 5:30 AM recovered.',b:'Sleep'},
+  ],nonneg:[
+    {t:'3 litres water total',d:'',b:'Water · 3L'},
+    {t:'1 tsp oil per meal',d:'',b:'Oil'},
+    {t:'Rice: 100g cooked',d:'',b:'Portion'},
+  ]},
+};
+
+const MEALS=[
+  {day:'Mon',label:'Monday — non-veg',items:[
+    {t:'5:45 AM',n:'Pre-workout',d:'40g rolled oats cooked in water + 1 small banana',k:'~270 kcal',p:'~6g protein'},
+    {t:'7:35 AM',n:'Post-workout breakfast',d:'5 egg whites scrambled + 1 whole egg + 50g oats + 1 banana',k:'~420 kcal',p:'~33g protein'},
+    {t:'12:45 PM',n:'Lunch',d:'150g grilled chicken + 150g cooked rice + stir-fried veg (1 tsp oil)',k:'~520 kcal',p:'~38g protein'},
+    {t:'4:00 PM',n:'Office snack',d:'1 banana + 30g roasted peanuts',k:'~260 kcal',p:'~8g protein'},
+    {t:'8:30 PM',n:'Dinner',d:'200g fish curry + 100g cooked rice (measured) + cucumber salad',k:'~400 kcal',p:'~36g protein'},
+  ]},
+  {day:'Tue',label:'Tuesday — vegetarian',items:[
+    {t:'5:45 AM',n:'Pre-workout',d:'40g oats + 1 banana',k:'~270 kcal',p:'~6g protein'},
+    {t:'7:35 AM',n:'Post-workout (veg)',d:'5 egg whites masala style (onion, tomato, chilli, cumin, 1 tsp oil) + 50g oats',k:'~340 kcal',p:'~28g protein'},
+    {t:'12:45 PM',n:'Lunch (veg)',d:'150g thin dhal + 120g rice + cucumber curd raita + murunga keerai side',k:'~480 kcal',p:'~22g protein'},
+    {t:'4:00 PM',n:'Office snack',d:'1 banana + 30g peanuts',k:'~260 kcal',p:'~8g protein'},
+    {t:'8:30 PM',n:'Dinner (veg)',d:'150g paneer dry pan-fried (1 tsp oil) + capsicum, onion, tomato + 100g rice',k:'~480 kcal',p:'~24g protein'},
+  ]},
+  {day:'Wed',label:'Wednesday — non-veg',items:[
+    {t:'5:45 AM',n:'Pre-workout',d:'40g oats + 1 banana (legs day — fuel well)',k:'~270 kcal',p:'~6g protein'},
+    {t:'7:35 AM',n:'Post-workout',d:'4 whole eggs scrambled + 40g oats + 1 banana',k:'~440 kcal',p:'~28g protein'},
+    {t:'12:45 PM',n:'Lunch',d:'150g chicken + beans, carrot, capsicum stir fry (1 tsp oil) + 120g rice',k:'~520 kcal',p:'~38g protein'},
+    {t:'4:00 PM',n:'Office snack',d:'1 banana + 30g peanuts',k:'~260 kcal',p:'~8g protein'},
+    {t:'8:30 PM',n:'Dinner',d:'200g sardines grilled (minimal oil) + 100g rice + tomato, onion, lime salad',k:'~420 kcal',p:'~38g protein'},
+  ]},
+  {day:'Thu',label:'Thursday — non-veg',items:[
+    {t:'5:45 AM',n:'Pre-workout',d:'40g oats + 1 banana',k:'~270 kcal',p:'~6g protein'},
+    {t:'7:35 AM',n:'Post-workout',d:'50g oats + 5 egg whites + 1 banana',k:'~420 kcal',p:'~33g protein'},
+    {t:'12:45 PM',n:'Lunch',d:'130g chicken boiled/grilled + 1 cup thin dhal + 120g rice',k:'~500 kcal',p:'~38g protein'},
+    {t:'4:00 PM',n:'Office snack',d:'1 banana + 30g peanuts',k:'~260 kcal',p:'~8g protein'},
+    {t:'8:30 PM',n:'Dinner',d:'200g seer fish light curry + drumstick or ladies fingers + 100g rice',k:'~400 kcal',p:'~36g protein'},
+  ]},
+  {day:'Fri',label:'Friday — vegetarian',items:[
+    {t:'5:45 AM',n:'Pre-workout',d:'40g oats + 1 banana',k:'~270 kcal',p:'~6g protein'},
+    {t:'7:35 AM',n:'Post-workout (veg)',d:'4 whole eggs omelette (onion, tomato, curry leaf, 1 tsp oil) + 40g oats',k:'~380 kcal',p:'~26g protein'},
+    {t:'12:45 PM',n:'Lunch (veg)',d:'150g toor dhal sambar + 120g rice + 100ml low-fat curd',k:'~460 kcal',p:'~20g protein'},
+    {t:'4:00 PM',n:'Office snack',d:'1 banana + 30g peanuts',k:'~260 kcal',p:'~8g protein'},
+    {t:'8:30 PM',n:'Dinner (veg)',d:'120g paneer dry pan-fried (1 tsp oil) + 1 cup dhal + 80g rice + cucumber salad',k:'~450 kcal',p:'~22g protein'},
+  ]},
+  {day:'Sat',label:'Saturday — non-veg (big day)',items:[
+    {t:'6:15 AM',n:'Pre-workout (Legs B)',d:'40g oats + 1 banana — biggest session, fuel it',k:'~270 kcal',p:'~6g protein'},
+    {t:'8:10 AM',n:'Post-workout (largest of week)',d:'50g oats + 5 egg whites + 1 whole egg + 1 banana',k:'~450 kcal',p:'~35g protein'},
+    {t:'1:00 PM',n:'Lunch',d:'Grilled chicken + veg rice',k:'~520 kcal',p:'~38g protein'},
+    {t:'4:00 PM',n:'Snack',d:'1 banana + 30g peanuts',k:'~260 kcal',p:'~8g protein'},
+    {t:'8:00 PM',n:'Dinner',d:'Chicken curry + rice. If eating out: grilled/tandoori or fish.',k:'~520 kcal',p:'~36g protein'},
+  ]},
+  {day:'Sun',label:'Sunday — rest day',items:[
+    {t:'8:00 AM',n:'Breakfast (same as weekdays)',d:'Same calories and protein even on rest day.',k:'~420 kcal',p:'~33g protein'},
+    {t:'1:00 PM',n:'Lunch',d:'Follow Sunday meal plan. Eat at the table, no screens.',k:'~500 kcal',p:'~30g protein'},
+    {t:'8:00 PM',n:'Dinner',d:'Follow Sunday meal plan. 1 tsp oil. Rice at 100g cooked.',k:'~400 kcal',p:'~30g protein'},
+  ]},
+];
+
+const GYM=[
+  {day:'Monday — Push A',m:'Chest · Shoulders · Triceps',ex:[
+    {n:'Flat dumbbell press',s:'4 × 10–12'},{n:'Incline dumbbell press',s:'3 × 10'},{n:'Cable fly (low)',s:'3 × 12'},
+    {n:'Dumbbell shoulder press',s:'4 × 10'},{n:'Lateral raise',s:'3 × 12–15'},{n:'Tricep pushdown',s:'3 × 12'},
+    {n:'Cardio finisher',s:'10 min'},
+  ]},
+  {day:'Tuesday — Pull A (veg day)',m:'Back · Biceps',ex:[
+    {n:'Lat pulldown (wide)',s:'4 × 10–12'},{n:'Cable row (seated)',s:'4 × 10'},{n:'Single-arm dumbbell row',s:'3 × 12 each'},
+    {n:'Face pulls',s:'3 × 15'},{n:'Barbell / dumbbell bicep curl',s:'3 × 12'},{n:'Dead hang',s:'3 × max'},
+    {n:'Cardio finisher',s:'10 min'},
+  ]},
+  {day:'Wednesday — Legs A',m:'Quads · Hamstrings · Calves',ex:[
+    {n:'Leg press',s:'4 × 12'},{n:'Walking lunge',s:'3 × 12 each'},{n:'Lying leg curl',s:'4 × 12'},
+    {n:'Goblet squat',s:'3 × 15'},{n:'Standing calf raise',s:'4 × 20'},{n:'Leg raises (core)',s:'3 × 15'},
+    {n:'Bike cardio finisher',s:'15 min'},
+  ]},
+  {day:'Thursday — Push B',m:'Chest · Shoulders · Triceps',ex:[
+    {n:'Cable fly (high to low)',s:'3 × 12'},{n:'Push-ups',s:'3 × max'},{n:'Arnold press',s:'4 × 10'},
+    {n:'Front raise',s:'3 × 12'},{n:'Overhead tricep extension',s:'3 × 12'},{n:'Plank shoulder taps',s:'3 × 20 taps'},
+    {n:'Cardio finisher',s:'10 min'},
+  ]},
+  {day:'Friday — Pull B (veg day)',m:'Back · Biceps · Rear delts',ex:[
+    {n:'Close-grip lat pulldown',s:'4 × 12'},{n:'Chest-supported row',s:'4 × 10'},{n:'Straight-arm pulldown',s:'3 × 15'},
+    {n:'Rear delt fly',s:'3 × 15'},{n:'Hammer curl',s:'3 × 12'},{n:'Dead hang',s:'3 × max'},
+    {n:'Cardio finisher',s:'10 min'},
+  ]},
+  {day:'Saturday — Legs B (big day)',m:'Glutes · Quads · Core',ex:[
+    {n:'Sumo deadlift',s:'4 × 8'},{n:'Romanian deadlift',s:'3 × 10'},{n:'Leg press (wide stance)',s:'4 × 12'},
+    {n:'Hip thrust',s:'4 × 12'},{n:'Plank',s:'3 × 45–60 sec'},{n:'Mountain climbers',s:'3 × 30 sec'},
+    {n:'Bike cardio finisher',s:'15 min'},
+  ]},
+  {day:'Sunday — Rest day',m:'Recovery',ex:[
+    {n:'No gym today',s:'Rest'},{n:'Optional gentle walk',s:'20–30 min'},{n:'Meal prep',s:'Optional'},
+  ]},
+];
+
+const PHASES=[
+  {cls:'p1',label:'Phase 1 · Weeks 1–6',range:'87.35 → 82.9 kg (~4.5 kg lost)',focus:'Learn all exercises. Form over weight. Master the 1 tsp oil rule. 5:30 AM alarm without fail. Scale may not move weeks 1–2 — trust the process.'},
+  {cls:'p2',label:'Phase 2 · Weeks 7–12',range:'82.9 → 78.4 kg (~4.5 kg lost)',focus:'Start adding weight to exercises. Audit weekend eating. Habit should feel automatic by now. Week 8: take a progress photo and compare to week 1.'},
+  {cls:'p3',label:'Phase 3 · Weeks 13–20',range:'78.4 → 72.4 kg (~6 kg lost)',focus:'Continue progressive overload. If weight stalls 2+ weeks: reduce rice by 20g per meal. Watch for the "earned it" trap — no rewarding gym with junk food.'},
+  {cls:'p4',label:'Phase 4 · Weeks 21–26',range:'72.4 → 67.9 kg (~4.5 kg lost)',focus:'Maintain weights — don\'t chase new records in a deficit. Tightest discipline of the plan. Sleep is critical at lower body fat. If stalled: add 10 min walking daily.'},
+  {cls:'p5',label:'Phase 5 · Weeks 27–30',range:'67.9 → 65.0 kg ✓ GOAL',focus:'Same plan. Don\'t change what\'s working. Start planning maintenance now so you don\'t regain. You\'re 4 weeks from something most people never achieve.'},
+];
+
+// State
+let S={
+  day: new Date().getDay()===0?6:new Date().getDay()-1,
+  mealDay: new Date().getDay()===0?6:new Date().getDay()-1,
+  checks: JSON.parse(localStorage.getItem('kf_checks')||'{}'),
+  weights: JSON.parse(localStorage.getItem('kf_weights')||'[]'),
+  startDate: localStorage.getItem('kf_start')||null,
+};
+if(!S.startDate){
+  const d=new Date();while(d.getDay()!==1)d.setDate(d.getDate()-1);
+  S.startDate=d.toISOString().split('T')[0];
+  localStorage.setItem('kf_start',S.startDate);
+}
+function save(){localStorage.setItem('kf_checks',JSON.stringify(S.checks));localStorage.setItem('kf_weights',JSON.stringify(S.weights));}
+function getWeek(){const ms=new Date()-new Date(S.startDate);return Math.max(1,Math.min(30,Math.floor(ms/(7*864e5))+1));}
+function getLastW(){return S.weights.length?S.weights[S.weights.length-1].w:87.35;}
+function getPct(){return Math.max(0,Math.min(100,Math.round(((87.35-getLastW())/22.35)*100)));}
+
+function updateHeader(){
+  document.getElementById('hdate').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('h-week').textContent='W'+getWeek();
+  const w=getLastW();document.getElementById('h-weight').innerHTML=w.toFixed(1)+'<small style="font-size:11px">kg</small>';
+  document.getElementById('h-progress').textContent=getPct()+'%';
+}
+
+function buildDayNav(id,activeKey,clickFn){
+  const nav=document.getElementById(id);nav.innerHTML='';
+  DAYS.forEach((d,i)=>{
+    const b=document.createElement('div');b.className='day-btn'+(i===S[activeKey]?' active':'');
+    b.innerHTML=`<span class="day-abbr">${d}</span><span class="day-emoji">${DAY_EMOJIS[i]}</span>`;
+    b.onclick=()=>{S[activeKey]=i;buildDayNav(id,activeKey,clickFn);clickFn();};
+    nav.appendChild(b);
+  });
+}
+
+function buildChecklist(){
+  const area=document.getElementById('checklist-area');
+  const d=S.day,data=CHECKLIST[d];
+  const secs={morning:'🌅 Morning',work:'💼 Work',evening:'🌙 Evening',nonneg:'📋 Non-negotiables'};
+  area.innerHTML='';let tot=0,done=0;
+  Object.entries(secs).forEach(([k,lbl])=>{
+    if(!data[k])return;
+    const sec=document.createElement('div');
+    sec.innerHTML=`<div class="sec-label">${lbl}</div>`;
+    data[k].forEach((item,idx)=>{
+      const id=`${d}-${k}-${idx}`,chk=!!S.checks[id];
+      tot++;if(chk)done++;
+      const el=document.createElement('div');el.className='ci'+(chk?' done':'');
+      el.innerHTML=`<div class="ci-check${chk?' ticked':''}"><svg viewBox="0 0 12 9"><polyline points="1,4.5 4.5,8 11,1"/></svg></div>
+        <div class="ci-body"><div class="ci-title">${item.t}</div>${item.d?`<div class="ci-desc">${item.d}</div>`:''}<span class="ci-badge">${item.b}</span></div>`;
+      el.onclick=()=>{S.checks[id]=!S.checks[id];save();buildChecklist();};
+      sec.appendChild(el);
+    });
+    area.appendChild(sec);
+  });
+  updateRing(done,tot);
+}
+
+function updateRing(done,tot){
+  const pct=tot?Math.round(done/tot*100):0,circ=251.3,off=circ-circ*pct/100;
+  document.getElementById('ring-fill').style.strokeDashoffset=off;
+  document.getElementById('ring-pct').textContent=pct+'%';
+  document.getElementById('ring-sub').textContent=done+' / '+tot;
+}
+
+function resetDay(){
+  const d=S.day,data=CHECKLIST[d];
+  Object.keys(data).forEach(k=>{if(Array.isArray(data[k]))data[k].forEach((_,i)=>delete S.checks[`${d}-${k}-${i}`]);});
+  save();buildChecklist();
+}
+
+function buildWeight(){
+  const w=getLastW();
+  document.getElementById('wt-current').textContent=w.toFixed(2);
+  document.getElementById('wt-rem').textContent=Math.max(0,w-65).toFixed(2)+' kg to go';
+  // History
+  const hist=document.getElementById('wt-history');
+  if(!S.weights.length){hist.innerHTML='<div style="font-size:13px;color:var(--text3);padding:8px 0">No weight logged yet. Log your first weight above.</div>';return;}
+  hist.innerHTML='';
+  const recent=[...S.weights].reverse().slice(0,10);
+  recent.forEach((entry,i)=>{
+    const prev=S.weights[S.weights.length-1-i-1];
+    let diffHtml='';
+    if(prev){const diff=entry.w-prev.w,sign=diff>0?'+':'';diffHtml=`<span class="wt-hist-diff ${diff<0?'diff-down':diff>0?'diff-up':'diff-same'}">${sign}${diff.toFixed(1)}</span>`;}
+    const row=document.createElement('div');row.className='wt-hist-row';
+    row.innerHTML=`<span class="wt-hist-date">${entry.d}</span><span class="wt-hist-val">${entry.w.toFixed(1)} kg ${diffHtml}</span>`;
+    hist.appendChild(row);
+  });
+  // Phases
+  const pl=document.getElementById('phase-list');pl.innerHTML='';
+  const wk=getWeek();
+  PHASES.forEach((ph,i)=>{
+    const wkStart=[1,7,13,21,27][i],wkEnd=[6,12,20,26,30][i];
+    const isCurrent=wk>=wkStart&&wk<=wkEnd;
+    const c=document.createElement('div');c.className='phase-card';
+    if(isCurrent)c.style.borderColor='#1a1a2e';
+    c.innerHTML=`<span class="phase-badge ${ph.cls}">${ph.label}${isCurrent?' ← current':''}</span>
+      <div class="phase-title">${ph.range}</div><div class="phase-focus">${ph.focus}</div>`;
+    pl.appendChild(c);
+  });
+}
+
+function logWeight(){
+  const v=parseFloat(document.getElementById('wt-input').value);
+  const fb=document.getElementById('wt-fb');
+  if(isNaN(v)||v<55||v>100){fb.textContent='Please enter a weight between 55 and 100 kg.';fb.style.color='#e74c3c';return;}
+  const last=getLastW(),diff=v-last,sign=diff>0?'+':'';
+  const today=new Date().toISOString().split('T')[0];
+  S.weights.push({d:today,w:v});save();
+  const wkTarget=(87.35-getWeek()*0.75).toFixed(2);
+  fb.style.color='var(--green)';
+  fb.textContent=`Logged ${v.toFixed(1)} kg (${sign}${diff.toFixed(1)} kg). Week ${getWeek()} target: ${wkTarget} kg`;
+  document.getElementById('wt-input').value='';
+  buildWeight();updateHeader();
+}
+
+function buildMeals(){
+  const list=document.getElementById('meal-list');
+  const data=MEALS[S.mealDay];
+  list.innerHTML=`<div class="sec-label" style="margin-top:4px">${data.label}</div>`;
+  data.items.forEach(m=>{
+    const c=document.createElement('div');c.className='meal-card';
+    c.innerHTML=`<div class="meal-time">${m.t}</div><div class="meal-name">${m.n}</div>
+      <div class="meal-desc">${m.d}</div>
+      <div class="meal-macros"><span class="mpill">${m.k}</span><span class="mpill">${m.p}</span></div>`;
+    list.appendChild(c);
+  });
+}
+
+function buildGym(){
+  const list=document.getElementById('gym-list');list.innerHTML='';
+  GYM.forEach(day=>{
+    const c=document.createElement('div');c.className='gym-card';
+    const rows=day.ex.map((e,i)=>`<div class="ex-row"><span class="ex-num">${day.m==='Recovery'?'':i+1}</span><span class="ex-name">${e.n}</span><span class="ex-sets">${e.s}</span></div>`).join('');
+    c.innerHTML=`<div class="gym-muscles">${day.m}</div><div class="gym-name">${day.day}</div>${rows}`;
+    list.appendChild(c);
+  });
+}
+
+function showTab(name,idx){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById('scroll-area').scrollTop=0;
+  if(name==='weight')buildWeight();
+}
+
+// Init
+updateHeader();
+buildDayNav('day-nav','day',buildChecklist);
+buildChecklist();
+buildDayNav('meal-day-nav','mealDay',buildMeals);
+buildMeals();
+buildGym();
+</script>
+</body>
+</html>
